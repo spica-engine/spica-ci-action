@@ -1,0 +1,103 @@
+name: Spica CI
+description: Run spica plan or spica apply and report the result on the pull request, as a commit status and in the job summary.
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  command:
+    description: "plan or apply."
+    required: true
+  cli-version:
+    description: "Version of @spica/cli to install. Needs a release that has --format markdown and reads SPICA_APIKEY."
+    default: "latest"
+  url:
+    description: "Spica API URL, for example https://example.com/api."
+    required: true
+  api-key:
+    description: "Spica API key. Use a read-only key for plan."
+    required: true
+  comment:
+    description: "Create or update one pull request comment. Ignored outside pull_request events."
+    default: "true"
+  status-name:
+    description: "Commit status context. The default auto uses spica/<command>. Set to an empty string to disable statuses."
+    default: "auto"
+  github-token:
+    description: "Token for comments and statuses. Needs pull-requests: write and statuses: write."
+    default: ${{ github.token }}
+
+outputs:
+  totals:
+    description: "Planned changes as +creates ~updates -deletes."
+    value: ${{ steps.run.outputs.totals }}
+  has-changes:
+    description: "true when the plan contains changes, false otherwise."
+    value: ${{ steps.run.outputs.has-changes }}
+  creates:
+    description: "Number of planned creates."
+    value: ${{ steps.run.outputs.creates }}
+  updates:
+    description: "Number of planned updates."
+    value: ${{ steps.run.outputs.updates }}
+  deletes:
+    description: "Number of planned deletes."
+    value: ${{ steps.run.outputs.deletes }}
+
+runs:
+  using: composite
+  steps:
+    - id: prepare
+      shell: bash
+      env:
+        SPICA_ACTION_COMMAND: ${{ inputs.command }}
+        SPICA_ACTION_URL: ${{ inputs.url }}
+        SPICA_ACTION_API_KEY: ${{ inputs.api-key }}
+        SPICA_ACTION_STATUS_NAME: ${{ inputs.status-name }}
+      run: ${{ github.action_path }}/scripts/prepare.sh
+
+    - if: steps.prepare.outputs.skip != 'true' && steps.prepare.outputs.status-name != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        SPICA_ACTION_SHA: ${{ steps.prepare.outputs.sha }}
+        SPICA_ACTION_STATUS_NAME: ${{ steps.prepare.outputs.status-name }}
+      run: ${{ github.action_path }}/scripts/status.sh pending "${{ inputs.command == 'plan' && 'Planning' || 'Applying' }}"
+
+    - id: run
+      if: steps.prepare.outputs.skip != 'true'
+      shell: bash
+      env:
+        SPICA_ACTION_COMMAND: ${{ inputs.command }}
+        SPICA_ACTION_CLI_VERSION: ${{ inputs.cli-version }}
+        SPICA_ACTION_URL: ${{ inputs.url }}
+        SPICA_ACTION_API_KEY: ${{ inputs.api-key }}
+        SPICA_ACTION_REPORT_ID: ${{ steps.prepare.outputs.report-id }}
+        SPICA_ACTION_WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
+      run: ${{ github.action_path }}/scripts/run.sh
+
+    - if: always() && steps.prepare.outputs.skip != 'true' && inputs.comment == 'true' && steps.prepare.outputs.pr != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        SPICA_ACTION_PR: ${{ steps.prepare.outputs.pr }}
+        SPICA_ACTION_REPORT_ID: ${{ steps.prepare.outputs.report-id }}
+        SPICA_ACTION_WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
+      run: ${{ github.action_path }}/scripts/comment.sh
+
+    - if: always() && steps.prepare.outputs.skip != 'true' && steps.prepare.outputs.status-name != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        SPICA_ACTION_SHA: ${{ steps.prepare.outputs.sha }}
+        SPICA_ACTION_STATUS_NAME: ${{ steps.prepare.outputs.status-name }}
+        SPICA_ACTION_COMMAND: ${{ inputs.command }}
+        SPICA_ACTION_OUTCOME: ${{ steps.run.outcome }}
+        SPICA_ACTION_TOTALS: ${{ steps.run.outputs.totals }}
+      run: ${{ github.action_path }}/scripts/final-status.sh
+
+    - if: always() && steps.prepare.outputs.work-dir != ''
+      shell: bash
+      env:
+        SPICA_ACTION_WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
+      run: ${{ github.action_path }}/scripts/cleanup.sh

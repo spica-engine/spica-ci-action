@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+echo "$*" >>"$FAKE_OUT/gh.log"
+args="$*"
+body=""
+for a in "$@"; do case "$a" in body=@*) body="${a#body=@}" ;; esac; done
+case "$args" in
+  *"--paginate"*) [ -n "${FAKE_EXISTING-}" ] && echo "$FAKE_EXISTING"; exit 0 ;;
+  *"issues/comments/"*) cp "$body" "$FAKE_OUT/comment-patched.md" ;;
+  *"/comments"*) cp "$body" "$FAKE_OUT/comment-created.md" ;;
+  *"/statuses/"*) [ "${FAKE_STATUS_FAIL-}" = 1 ] && exit 1; echo "$args" >>"$FAKE_OUT/statuses.log" ;;
+esac

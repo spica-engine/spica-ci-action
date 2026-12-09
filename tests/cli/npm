@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+prefix=""
+while [ $# -gt 0 ]; do
+  [ "$1" = "--prefix" ] && prefix="$2"
+  shift
+done
+mkdir -p "$prefix/node_modules/.bin"
+cp "$(dirname "$0")/spica" "$prefix/node_modules/.bin/spica"

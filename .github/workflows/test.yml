@@ -1,0 +1,89 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bash tests/run.sh
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -x scripts/*.sh tests/*.sh tests/cli/* tests/gh/*
+
+  action:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    env:
+      FAKE_LOG: ${{ runner.temp }}/spica.log
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Use the fake CLI
+        run: echo "$PWD/tests/cli" >> "$GITHUB_PATH"
+
+      - id: changes
+        uses: ./
+        with:
+          command: plan
+          url: https://spica.test/api
+          api-key: fake-key
+          status-name: spica-ci-action/test-changes
+      - name: Check outputs with changes
+        run: |
+          test "${{ steps.changes.outputs.totals }}" = "+1 ~1 -0"
+          test "${{ steps.changes.outputs.has-changes }}" = true
+
+      - id: none
+        uses: ./
+        env:
+          FAKE_PLAN: none
+        with:
+          command: plan
+          url: https://spica.test/api
+          api-key: fake-key
+          comment: "false"
+          status-name: spica-ci-action/test-none
+      - name: Check outputs without changes
+        run: |
+          test "${{ steps.none.outputs.totals }}" = "+0 ~0 -0"
+          test "${{ steps.none.outputs.has-changes }}" = false
+
+      - id: failing
+        uses: ./
+        continue-on-error: true
+        env:
+          FAKE_PLAN: fail
+        with:
+          command: plan
+          url: https://spica.test/api
+          api-key: fake-key
+          comment: "false"
+          status-name: ""
+      - name: Check that the failure surfaced
+        run: test "${{ steps.failing.outcome }}" = failure
+
+      - name: Check that nothing is left behind
+        run: test -z "$(ls -A "$RUNNER_TEMP"/spica-ci-action.* 2>/dev/null)"; test ! -e "$HOME/.spicactx"

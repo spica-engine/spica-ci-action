@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+set -uo pipefail
+. "$(dirname "$0")/lib.sh"
+
+has() { grep -qF -- "$2" "$1"; }
+lacks() { ! grep -qF -- "$2" "$1"; }
+
+t_plan_with_changes() {
+  setup_env; drive plan; [ $? = 0 ] || return 1
+  [ "$(out totals)" = "+1 ~1 -0" ] && [ "$(out has-changes)" = true ] && [ "$(out creates)" = 1 ] || return 1
+  has "$GITHUB_STEP_SUMMARY" '### Spica plan' && has "$GITHUB_STEP_SUMMARY" '+ a  one' && lacks "$GITHUB_STEP_SUMMARY" $'\e' || return 1
+  has "$FAKE_OUT/comment-created.md" '<!-- spica-ci-action:spica/plan -->' || return 1
+  has "$FAKE_OUT/statuses.log" 'state=pending' && has "$FAKE_OUT/statuses.log" 'state=success' && has "$FAKE_OUT/statuses.log" 'description=+1 ~1 -0' && has "$FAKE_OUT/statuses.log" '/statuses/headsha' || return 1
+}
+
+t_fence_longer_than_content() {
+  setup_env; drive plan
+  has "$GITHUB_STEP_SUMMARY" '````diff'
+}
+
+t_plan_without_changes() {
+  setup_env; FAKE_PLAN=none drive plan; [ $? = 0 ] || return 1
+  [ "$(out has-changes)" = false ] && [ "$(out totals)" = "+0 ~0 -0" ] || return 1
+  has "$GITHUB_STEP_SUMMARY" 'No changes. Local state matches remote.' && [ "$(grep -c 'args=plan' "$FAKE_LOG")" = 1 ]
+}
+
+t_plan_failure() {
+  setup_env; FAKE_PLAN=fail drive plan; [ $? = 1 ] || return 1
+  has "$GITHUB_STEP_SUMMARY" '### Spica plan failed' && has "$GITHUB_STEP_SUMMARY" 'sufficient permissions' || return 1
+  has "$FAKE_OUT/comment-created.md" 'sufficient permissions' && has "$FAKE_OUT/statuses.log" 'state=failure' && has "$FAKE_OUT/statuses.log" 'Plan failed'
+}
+
+t_apply_success() {
+  setup_env; drive apply; [ $? = 0 ] || return 1
+  has "$GITHUB_STEP_SUMMARY" '### Spica apply' && has "$GITHUB_STEP_SUMMARY" 'Apply completed' && lacks "$GITHUB_STEP_SUMMARY" $'\e' || return 1
+  lacks "$FAKE_LOG" 'args=plan' && [ "$(out totals)" = "+1 ~1 -0" ] && [ "$(out has-changes)" = true ] || return 1
+  has "$FAKE_OUT/statuses.log" 'context=spica/apply' && has "$FAKE_OUT/statuses.log" 'description=Applied'
+}
+
+t_apply_failure() {
+  setup_env; FAKE_APPLY=fail drive apply; [ $? = 1 ] || return 1
+  has "$GITHUB_STEP_SUMMARY" 'Completed with 1 failure' && has "$GITHUB_STEP_SUMMARY" 'boom' && has "$FAKE_OUT/comment-created.md" 'boom' && has "$FAKE_OUT/statuses.log" 'Apply failed'
+}
+
+t_apply_without_report() {
+  setup_env; FAKE_APPLY=crash drive apply; [ $? = 1 ] || return 1
+  has "$GITHUB_STEP_SUMMARY" '### Spica apply failed' && has "$GITHUB_STEP_SUMMARY" 'connection refused' && has "$FAKE_OUT/statuses.log" 'Apply failed'
+}
+
+t_api_key_goes_through_the_environment() {
+  setup_env; drive plan
+  has "$FAKE_LOG" 'apikey_env=secretkey123 value=unset args=context set --name ci --url https://spica.test/api' || return 1
+  lacks "$FAKE_LOG" '--apikey' || return 1
+  [ "$(grep -c 'apikey_env=unset' "$FAKE_LOG")" = 2 ] && lacks "$FAKE_LOG" 'apikey_env=secretkey123 value=unset args=plan'
+}
+
+t_comment_updated_when_marker_exists() {
+  setup_env; FAKE_EXISTING=99 drive plan
+  [ -f "$FAKE_OUT/comment-patched.md" ] && [ ! -f "$FAKE_OUT/comment-created.md" ] && has "$FAKE_OUT/gh.log" 'comments/99'
+}
+
+t_comment_truncated_within_limit() {
+  setup_env; FAKE_LINES=20000 drive plan
+  local chars; chars=$(LC_ALL=en_US.UTF-8 wc -m <"$FAKE_OUT/comment-created.md" 2>/dev/null || wc -c <"$FAKE_OUT/comment-created.md")
+  [ "$chars" -lt 65536 ] && has "$FAKE_OUT/comment-created.md" 'truncated' && [ "$(grep -c '^````$' "$FAKE_OUT/comment-created.md")" = 1 ] && has "$GITHUB_STEP_SUMMARY" '+line' && lacks "$GITHUB_STEP_SUMMARY" 'truncated'
+}
+
+t_comment_disabled_and_status_disabled() {
+  setup_env; export SPICA_ACTION_STATUS_NAME=""; COMMENT=false drive plan
+  [ ! -e "$FAKE_OUT/gh.log" ]
+}
+
+t_status_failure_does_not_fail_run() {
+  setup_env; FAKE_STATUS_FAIL=1 drive plan; [ $? = 0 ]
+}
+
+t_isolation_and_cleanup() {
+  setup_env; drive plan
+  [ ! -e "$HOME/.spicactx" ] || return 1
+  has "$FAKE_LOG" "home=$RUNNER_TEMP/spica-ci-action." && lacks "$FAKE_LOG" "home=$HOME " || return 1
+  lacks "$FAKE_LOG" 'gh_token=ghtoken' && lacks "$FAKE_LOG" 'api_key=secretkey123' || return 1
+  [ -z "$(ls -A "$RUNNER_TEMP")" ] && ! grep -rq secretkey123 "$RUNNER_TEMP" "$GITHUB_STEP_SUMMARY" "$FAKE_OUT"
+}
+
+t_cleanup_after_failure() {
+  setup_env; FAKE_PLAN=fail drive plan; [ -z "$(ls -A "$RUNNER_TEMP")" ]
+}
+
+kill_tree() {
+  local child
+  for child in $(pgrep -P "$1"); do kill_tree "$child"; done
+  kill -TERM "$1" 2>/dev/null
+}
+
+t_home_removed_when_terminated() {
+  setup_env
+  export SPICA_ACTION_COMMAND=plan; "$root/scripts/prepare.sh"
+  export SPICA_ACTION_WORK_DIR="$(out work-dir)" SPICA_ACTION_REPORT_ID=x
+  FAKE_SLEEP=30 "$root/scripts/run.sh" & local pid=$!
+  for _ in $(seq 1 50); do [ -e "$SPICA_ACTION_WORK_DIR/home/.spicactx" ] && break; sleep 0.1; done
+  [ -e "$SPICA_ACTION_WORK_DIR/home/.spicactx" ] || return 1
+  kill_tree "$pid"; wait "$pid" 2>/dev/null
+  [ ! -e "$SPICA_ACTION_WORK_DIR/home" ]
+}
+
+t_skip_on_fork_without_secrets() {
+  setup_env; export SPICA_ACTION_URL="" SPICA_ACTION_API_KEY=""
+  echo '{"pull_request":{"number":3,"head":{"sha":"x","repo":{"fork":true}}}}' >"$GITHUB_EVENT_PATH"
+  drive plan; [ $? = 0 ] && has "$GITHUB_STEP_SUMMARY" 'Skipped' && [ ! -s "$FAKE_LOG" ] && [ ! -e "$FAKE_OUT/gh.log" ]
+}
+
+t_skip_on_dependabot_without_secrets() {
+  setup_env; export SPICA_ACTION_URL="" SPICA_ACTION_API_KEY="" GITHUB_ACTOR="dependabot[bot]"
+  drive plan; [ $? = 0 ] && has "$GITHUB_STEP_SUMMARY" 'Dependabot secrets' && [ ! -s "$FAKE_LOG" ]
+}
+
+t_dependabot_runs_when_secrets_are_set() {
+  setup_env; export GITHUB_ACTOR="dependabot[bot]"
+  drive plan; [ $? = 0 ] && [ "$(out totals)" = "+1 ~1 -0" ]
+}
+
+t_fails_without_secrets_on_same_repo() {
+  setup_env; export SPICA_ACTION_URL=""; drive plan; [ $? = 90 ]
+}
+
+t_rejects_spicarc() {
+  setup_env; echo '{}' >.spicarc; drive plan; [ $? = 90 ]
+}
+
+t_rejects_unknown_command() {
+  setup_env; drive destroy; [ $? = 90 ]
+}
+
+t_spica_values_pass_through() {
+  setup_env; SPICA_VALUE_X=hello drive plan; has "$FAKE_LOG" 'value=hello'
+}
+
+for t in $(declare -F | awk '/ t_/ {print $3}'); do check "$t" "$t"; done
+[ "$failures" = 0 ] && echo "all passed" || { echo "$failures failed"; exit 1; }
