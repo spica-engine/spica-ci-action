@@ -11,12 +11,6 @@ inputs:
   cli-version:
     description: "Version of @spica/cli to install. Needs a release that has --format markdown and reads SPICA_APIKEY."
     default: "0.23.2"
-  url:
-    description: "Spica API URL, for example https://example.com/api."
-    required: true
-  api-key:
-    description: "Spica API key. Use a read-only key for plan."
-    required: true
   comment:
     description: "Create or update one pull request comment. Ignored outside pull_request events."
     default: "true"
@@ -51,8 +45,6 @@ runs:
       shell: bash
       env:
         SPICA_ACTION_COMMAND: ${{ inputs.command }}
-        SPICA_ACTION_URL: ${{ inputs.url }}
-        SPICA_ACTION_API_KEY: ${{ inputs.api-key }}
         SPICA_ACTION_STATUS_NAME: ${{ inputs.status-name }}
       run: ${{ github.action_path }}/scripts/prepare.sh
 
@@ -70,8 +62,6 @@ runs:
       env:
         SPICA_ACTION_COMMAND: ${{ inputs.command }}
         SPICA_ACTION_CLI_VERSION: ${{ inputs.cli-version }}
-        SPICA_ACTION_URL: ${{ inputs.url }}
-        SPICA_ACTION_API_KEY: ${{ inputs.api-key }}
         SPICA_ACTION_REPORT_ID: ${{ steps.prepare.outputs.report-id }}
         SPICA_ACTION_WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
       run: ${{ github.action_path }}/scripts/run.sh

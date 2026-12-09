@@ -34,6 +34,9 @@ jobs:
       contents: read
       pull-requests: write
       statuses: write
+    env:
+      SPICA_URL: https://spica.test/api
+      SPICA_APIKEY: fake-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,15 +49,16 @@ jobs:
 
       - id: changes
         uses: ./
+        env:
+          SPICA_VALUE_X: hello
         with:
           command: plan
-          url: https://spica.test/api
-          api-key: fake-key
           status-name: spica-ci-action/test-changes
       - name: Check outputs with changes
         run: |
           test "${{ steps.changes.outputs.totals }}" = "+1 ~1 -0"
           test "${{ steps.changes.outputs.has-changes }}" = true
+          grep -q 'value=hello' "$FAKE_LOG"
 
       - id: none
         uses: ./
@@ -62,8 +66,6 @@ jobs:
           FAKE_PLAN: none
         with:
           command: plan
-          url: https://spica.test/api
-          api-key: fake-key
           comment: "false"
           status-name: spica-ci-action/test-none
       - name: Check outputs without changes
@@ -78,8 +80,6 @@ jobs:
           FAKE_PLAN: fail
         with:
           command: plan
-          url: https://spica.test/api
-          api-key: fake-key
           comment: "false"
           status-name: ""
       - name: Check that the failure surfaced

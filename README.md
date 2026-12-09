@@ -26,10 +26,11 @@ jobs:
         with:
           node-version: 24
       - uses: spica-engine/spica-ci-action@v1
+        env:
+          SPICA_URL: ${{ secrets.SPICA_URL }}
+          SPICA_APIKEY: ${{ secrets.SPICA_PLAN_APIKEY }}
         with:
           command: plan
-          url: ${{ secrets.SPICA_URL }}
-          api-key: ${{ secrets.SPICA_PLAN_APIKEY }}
 ```
 
 Apply after a merge. Pin the action to a commit SHA here, because this job holds a key that can change your instance:
@@ -56,10 +57,11 @@ jobs:
         with:
           node-version: 24
       - uses: spica-engine/spica-ci-action@<commit sha>
+        env:
+          SPICA_URL: ${{ secrets.SPICA_URL }}
+          SPICA_APIKEY: ${{ secrets.SPICA_APPLY_APIKEY }}
         with:
           command: apply
-          url: ${{ secrets.SPICA_URL }}
-          api-key: ${{ secrets.SPICA_APPLY_APIKEY }}
 ```
 
 ## Inputs
@@ -68,11 +70,20 @@ jobs:
 | ------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
 | `command`     | required           | `plan` or `apply`.                                                                                  |
 | `cli-version` | `0.23.2`           | Version of `@spica/cli` to install. The default is the version this action is tested with. Needs 0.23.2 or later. |
-| `url`         | required           | Spica API URL.                                                                                      |
-| `api-key`     | required           | API key. Use a read-only key for `plan`.                                                            |
 | `comment`     | `true`             | Create or update one comment on the pull request. Ignored outside `pull_request` events.            |
 | `status-name` | `spica/<command>`  | Commit status context. Set it to an empty string to disable statuses.                               |
 | `github-token`| `github.token`     | Token for comments and statuses.                                                                    |
+
+## Connection
+
+The action connects with two environment variables, the same names the CLI uses. Set them with `env:` on the step or the job:
+
+| Variable       | Description                                        |
+| -------------- | -------------------------------------------------- |
+| `SPICA_URL`    | Spica API URL, for example `https://example.com/api`. |
+| `SPICA_APIKEY` | API key. Use a read-only key for `plan`.              |
+
+Set them on the action's step, not on the job, so other steps and the actions they run never see the key.
 
 ## Outputs
 
@@ -115,7 +126,7 @@ A failing comment or status call only logs a warning. It never hides the plan or
 
 GitHub gives fork pull requests no secrets and a read-only token. Dependabot pull requests get a read-only token and their own secret store, called Dependabot secrets, instead of the repository's Actions secrets.
 
-When `url` or `api-key` is empty on such a pull request, the action skips with a notice and a summary line and succeeds. To run on Dependabot pull requests, add the same secrets under Dependabot secrets. The plan then runs normally. The read-only token cannot write the comment or the commit status, which only logs a warning, and the job summary still has the full report. Do not use `pull_request_target` to get around this: it would run your plan with secrets against code the pull request author controls.
+When `SPICA_URL` or `SPICA_APIKEY` is empty on such a pull request, the action skips with a notice and a summary line and succeeds. To run on Dependabot pull requests, add the same secrets under Dependabot secrets. The plan then runs normally. The read-only token cannot write the comment or the commit status, which only logs a warning, and the job summary still has the full report. Do not use `pull_request_target` to get around this: it would run your plan with secrets against code the pull request author controls.
 
 ## Limits
 
