@@ -78,7 +78,7 @@ t_isolation_and_cleanup() {
   setup_env; drive plan
   [ ! -e "$HOME/.spicactx" ] || return 1
   has "$FAKE_LOG" "home=$RUNNER_TEMP/spica-ci-action." && lacks "$FAKE_LOG" "home=$HOME " || return 1
-  lacks "$FAKE_LOG" 'gh_token=ghtoken' && lacks "$FAKE_LOG" 'api_key=secretkey123' || return 1
+  lacks "$FAKE_LOG" 'gh_token=ghtoken' || return 1
   [ -z "$(ls -A "$RUNNER_TEMP")" ] && ! grep -rq secretkey123 "$RUNNER_TEMP" "$GITHUB_STEP_SUMMARY" "$FAKE_OUT"
 }
 
@@ -104,13 +104,13 @@ t_home_removed_when_terminated() {
 }
 
 t_skip_on_fork_without_secrets() {
-  setup_env; export SPICA_ACTION_URL="" SPICA_ACTION_API_KEY=""
+  setup_env; export SPICA_URL="" SPICA_APIKEY=""
   echo '{"pull_request":{"number":3,"head":{"sha":"x","repo":{"fork":true}}}}' >"$GITHUB_EVENT_PATH"
   drive plan; [ $? = 0 ] && has "$GITHUB_STEP_SUMMARY" 'Skipped' && [ ! -s "$FAKE_LOG" ] && [ ! -e "$FAKE_OUT/gh.log" ]
 }
 
 t_skip_on_dependabot_without_secrets() {
-  setup_env; export SPICA_ACTION_URL="" SPICA_ACTION_API_KEY="" GITHUB_ACTOR="dependabot[bot]"
+  setup_env; export SPICA_URL="" SPICA_APIKEY="" GITHUB_ACTOR="dependabot[bot]"
   drive plan; [ $? = 0 ] && has "$GITHUB_STEP_SUMMARY" 'Dependabot secrets' && [ ! -s "$FAKE_LOG" ]
 }
 
@@ -120,7 +120,7 @@ t_dependabot_runs_when_secrets_are_set() {
 }
 
 t_fails_without_secrets_on_same_repo() {
-  setup_env; export SPICA_ACTION_URL=""; drive plan; [ $? = 90 ]
+  setup_env; export SPICA_URL=""; drive plan; [ $? = 90 ]
 }
 
 t_rejects_spicarc() {

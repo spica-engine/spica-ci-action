@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-echo "home=$HOME gh_token=${GH_TOKEN-unset} github_token=${GITHUB_TOKEN-unset} api_key=${SPICA_ACTION_API_KEY-unset} apikey_env=${SPICA_APIKEY-unset} value=${SPICA_VALUE_X-unset} args=$*" >>"$FAKE_LOG"
+echo "home=$HOME gh_token=${GH_TOKEN-unset} github_token=${GITHUB_TOKEN-unset} apikey_env=${SPICA_APIKEY-unset} value=${SPICA_VALUE_X-unset} args=$*" >>"$FAKE_LOG"
 case "$*" in
   "context set"*)
     printf '%s\n' "$*" >"$HOME/.spicactx"

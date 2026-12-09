@@ -21,13 +21,12 @@ SUMMARY_LIMIT=900000
 # A private HOME keeps the context file away from other jobs on the same host.
 # The tokens and the API key are removed from the CLI's environment on purpose.
 spica() {
-  HOME="$home" env -u GITHUB_TOKEN -u GH_TOKEN -u SPICA_ACTION_API_KEY -u SPICA_APIKEY "$bin" "$@"
+  HOME="$home" env -u GITHUB_TOKEN -u GH_TOKEN -u SPICA_APIKEY "$bin" "$@"
 }
 
 # The key goes in through the environment, so it never shows up in a process list.
 connect() {
-  HOME="$home" env -u GITHUB_TOKEN -u GH_TOKEN -u SPICA_ACTION_API_KEY \
-    SPICA_APIKEY="$SPICA_ACTION_API_KEY" "$bin" context set --name ci --url "$SPICA_ACTION_URL"
+  HOME="$home" env -u GITHUB_TOKEN -u GH_TOKEN "$bin" context set --name ci --url "$SPICA_URL"
 }
 
 build_report() {

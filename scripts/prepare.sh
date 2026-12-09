@@ -21,7 +21,7 @@ report_id="${status_name:-spica/$SPICA_ACTION_COMMAND}"
   echo "pr=$(event_value "e.pull_request?.number")"
 } >>"$GITHUB_OUTPUT"
 
-if [ -z "$SPICA_ACTION_URL" ] || [ -z "$SPICA_ACTION_API_KEY" ]; then
+if [ -z "${SPICA_URL-}" ] || [ -z "${SPICA_APIKEY-}" ]; then
   if [ "$(event_value "e.pull_request?.head?.repo?.fork")" = true ] || [ "${GITHUB_ACTOR-}" = "dependabot[bot]" ]; then
     message="Skipped spica $SPICA_ACTION_COMMAND: this pull request has no access to the repository secrets. For Dependabot pull requests, add the same secrets under Dependabot secrets."
     echo "::notice::$message"
@@ -29,7 +29,7 @@ if [ -z "$SPICA_ACTION_URL" ] || [ -z "$SPICA_ACTION_API_KEY" ]; then
     echo "skip=true" >>"$GITHUB_OUTPUT"
     exit 0
   fi
-  echo "::error::url and api-key are required."
+  echo "::error::SPICA_URL and SPICA_APIKEY are required. Set them with env: on the step or the job."
   exit 1
 fi
 
