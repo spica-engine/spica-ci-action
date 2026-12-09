@@ -31,8 +31,3 @@ jobs:
       - run: bash tests/run.sh
       - name: Create the release and its tag
         run: gh release create "$VERSION" --target "$GITHUB_SHA" --generate-notes
-      - name: Move the major tag
-        run: |
-          major="${VERSION%%.*}"
-          git tag -f "$major"
-          git push -f origin "$major"

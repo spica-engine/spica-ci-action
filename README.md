@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: spica-engine/spica-ci-action@v1
+      - uses: spica-engine/spica-ci-action@v1.0.0
         env:
           SPICA_URL: ${{ secrets.SPICA_URL }}
           SPICA_APIKEY: ${{ secrets.SPICA_PLAN_APIKEY }}
@@ -33,7 +33,7 @@ jobs:
           command: plan
 ```
 
-Apply after a merge. Pin the action to a commit SHA here, because this job holds a key that can change your instance:
+Apply after a merge. Pin the action to a commit SHA here, because this job holds a key that can change your instance. A SHA, like a version tag, cannot be moved:
 
 ```yaml
 on:
@@ -62,6 +62,20 @@ jobs:
           SPICA_APIKEY: ${{ secrets.SPICA_APPLY_APIKEY }}
         with:
           command: apply
+```
+
+## Versions
+
+Releases are exact versions such as `v1.0.0`. There is no moving `v1` tag, so what you pin is what runs. Version tags are locked: they cannot be moved or deleted. To get new versions, let Dependabot update the `uses:` line:
+
+```yaml
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
 ```
 
 ## Inputs
@@ -102,7 +116,7 @@ For `apply`, the outputs describe the plan that was applied.
 - Passes your `SPICA_VALUE_*` variables through, so set them with `env:` on the step or the job:
 
   ```yaml
-  - uses: spica-engine/spica-ci-action@v1
+  - uses: spica-engine/spica-ci-action@v1.0.0
     env:
       SPICA_VALUE_STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
     with: ...
