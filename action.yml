@@ -10,7 +10,7 @@ inputs:
     required: true
   cli-version:
     description: "Version of @spica/cli to install. Needs a release that has --format markdown and reads SPICA_APIKEY."
-    default: "latest"
+    default: "0.23.2"
   url:
     description: "Spica API URL, for example https://example.com/api."
     required: true

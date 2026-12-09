@@ -67,7 +67,7 @@ jobs:
 | Input         | Default            | Description                                                                                         |
 | ------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
 | `command`     | required           | `plan` or `apply`.                                                                                  |
-| `cli-version` | `latest`           | Version of `@spica/cli` to install. Needs a release that supports `--format markdown` and reads `SPICA_APIKEY`. Pin it. |
+| `cli-version` | `0.23.2`           | Version of `@spica/cli` to install. The default is the version this action is tested with. Needs 0.23.2 or later. |
 | `url`         | required           | Spica API URL.                                                                                      |
 | `api-key`     | required           | API key. Use a read-only key for `plan`.                                                            |
 | `comment`     | `true`             | Create or update one comment on the pull request. Ignored outside `pull_request` events.            |
