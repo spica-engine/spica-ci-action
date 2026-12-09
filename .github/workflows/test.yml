@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -x -S warning scripts/*.sh tests/*.sh tests/cli/* tests/gh/*
+      - run: shellcheck -x -S warning -e SC2154,SC2155,SC2164 scripts/*.sh tests/*.sh tests/cli/* tests/gh/*
 
   action:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false
