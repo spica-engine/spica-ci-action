@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: spica-engine/spica-ci-action@v1.0.0
+      - uses: spica-engine/spica-ci-action@v1.1.0
         env:
           SPICA_URL: ${{ secrets.SPICA_URL }}
           SPICA_APIKEY: ${{ secrets.SPICA_PLAN_APIKEY }}
@@ -83,9 +83,9 @@ updates:
 | Input         | Default            | Description                                                                                         |
 | ------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
 | `command`     | required           | `plan` or `apply`.                                                                                  |
-| `cli-version` | `0.23.2`           | Version of `@spica/cli` to install. The default is the version this action is tested with. Needs 0.23.2 or later. |
+| `cli-version` | `0.25.1`           | Version of `@spica/cli` to install. The default is the version this action is tested with. Needs 0.23.2 or later. |
 | `path`        | working directory  | Folder that holds the Spica resources, for example in a monorepo. |
-| `skip-secret-values` | `false` | `plan` only: secret values are neither required nor compared, so a changed value doesn't show. `apply` ignores it. Needs a `cli-version` that has `--skip-secret-values`; the default one doesn't. |
+| `skip-secret-values` | `false` | `plan` only: secret values are neither required nor compared, so a changed value doesn't show. `apply` ignores it. Needs `cli-version` 0.25.1 or later. |
 | `comment`     | `true`             | Create or update one comment on the pull request. Ignored outside `pull_request` events.            |
 | `status-name` | `spica/<command>[/<path>]` | Commit status context. Set it to an empty string to disable statuses.                               |
 | `github-token`| `github.token`     | Token for comments and statuses.                                                                    |
@@ -118,7 +118,7 @@ For `apply`, the outputs describe the plan that was applied.
 - Passes your `SPICA_VALUE_*` variables through, so set them with `env:` on the step or the job:
 
   ```yaml
-  - uses: spica-engine/spica-ci-action@v1.0.0
+  - uses: spica-engine/spica-ci-action@v1.1.0
     env:
       SPICA_VALUE_STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
     with: ...
