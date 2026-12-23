@@ -81,7 +81,7 @@ setup() {
 run_plan() {
   local exit_code=0 flags=(--detailed --detailed-exitcode --format markdown --no-color)
   [ "${SPICA_ACTION_SKIP_SECRET_VALUES-}" = true ] && flags+=(--skip-secret-values)
-  spica plan "${flags[@]}" >"$detail" 2>"$log" || exit_code=$?
+  spica plan "${flags[@]}" "${SPICA_ACTION_PATH:-.}" >"$detail" 2>"$log" || exit_code=$?
   if [ "$exit_code" -ne 0 ] && [ "$exit_code" -ne 2 ]; then
     cat "$detail" >>"$log"
     report_failure "$log"
@@ -97,7 +97,7 @@ run_plan() {
 
 run_apply() {
   local exit_code=0
-  spica apply --detailed --auto-approve --abort-on-error --format markdown --no-color >"$detail" 2>"$log" || exit_code=$?
+  spica apply --detailed --auto-approve --abort-on-error --format markdown --no-color "${SPICA_ACTION_PATH:-.}" >"$detail" 2>"$log" || exit_code=$?
   if [ ! -s "$detail" ]; then
     report_failure "$log"
     return $((exit_code == 0 ? 1 : exit_code))

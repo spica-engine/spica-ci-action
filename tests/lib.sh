@@ -12,9 +12,9 @@ setup_env() {
   export GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=7 GITHUB_SERVER_URL=https://github.com GITHUB_SHA=mergesha GITHUB_ACTOR=someone
   echo '{"pull_request":{"number":12,"head":{"sha":"headsha","repo":{"fork":false}}}}' >"$GITHUB_EVENT_PATH"
   export PATH="$root/tests/cli:$root/tests/gh:$PATH"
-  export SPICA_URL=https://spica.test/api SPICA_APIKEY=secretkey123 SPICA_ACTION_CLI_VERSION=0.23.2
+  export SPICA_URL=https://spica.test/api SPICA_APIKEY=secretkey123 SPICA_ACTION_CLI_VERSION=0.25.1
   export SPICA_ACTION_STATUS_NAME=auto GH_TOKEN=ghtoken
-  unset SPICA_ACTION_SKIP_SECRET_VALUES FAKE_SLEEP FAKE_PLAN FAKE_APPLY FAKE_LINES FAKE_EXISTING FAKE_STATUS_FAIL
+  unset SPICA_ACTION_PATH SPICA_ACTION_SKIP_SECRET_VALUES FAKE_SLEEP FAKE_PLAN FAKE_APPLY FAKE_LINES FAKE_EXISTING FAKE_STATUS_FAIL
   cd "$t/project"
 }
 

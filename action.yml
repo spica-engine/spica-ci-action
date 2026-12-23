@@ -10,15 +10,18 @@ inputs:
     required: true
   cli-version:
     description: "Version of @spica/cli to install. Needs a release that has --format markdown and reads SPICA_APIKEY."
-    default: "0.23.2"
+    default: "0.25.1"
+  path:
+    description: "Folder that holds the Spica resources. Default: the working directory."
+    default: ""
   skip-secret-values:
-    description: "plan only: neither require nor compare secret values. Needs a cli-version that has --skip-secret-values."
+    description: "plan only: neither require nor compare secret values. Needs @spica/cli 0.25.1 or later."
     default: "false"
   comment:
     description: "Create or update one pull request comment. Ignored outside pull_request events."
     default: "true"
   status-name:
-    description: "Commit status context. The default auto uses spica/<command>. Set to an empty string to disable statuses."
+    description: "Commit status context. The default auto uses spica/<command>, followed by /<path> when path is set. Set to an empty string to disable statuses."
     default: "auto"
   github-token:
     description: "Token for comments and statuses. Needs pull-requests: write and statuses: write."
@@ -49,6 +52,7 @@ runs:
       env:
         SPICA_ACTION_COMMAND: ${{ inputs.command }}
         SPICA_ACTION_STATUS_NAME: ${{ inputs.status-name }}
+        SPICA_ACTION_PATH: ${{ inputs.path }}
       run: ${{ github.action_path }}/scripts/prepare.sh
 
     - if: steps.prepare.outputs.skip != 'true' && steps.prepare.outputs.status-name != ''
@@ -65,6 +69,7 @@ runs:
       env:
         SPICA_ACTION_COMMAND: ${{ inputs.command }}
         SPICA_ACTION_CLI_VERSION: ${{ inputs.cli-version }}
+        SPICA_ACTION_PATH: ${{ inputs.path }}
         SPICA_ACTION_SKIP_SECRET_VALUES: ${{ inputs.skip-secret-values }}
         SPICA_ACTION_REPORT_ID: ${{ steps.prepare.outputs.report-id }}
         SPICA_ACTION_WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
