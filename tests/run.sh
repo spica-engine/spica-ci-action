@@ -33,6 +33,21 @@ t_missing_path_fails_before_the_cli_runs() {
   setup_env; SPICA_ACTION_PATH=nope drive apply >/dev/null; [ $? = 90 ] && [ ! -s "$FAKE_LOG" ]
 }
 
+t_skip_secret_values_off_by_default() {
+  setup_env; drive plan
+  lacks "$FAKE_LOG" '--skip-secret-values'
+}
+
+t_skip_secret_values_on_plan() {
+  setup_env; SPICA_ACTION_SKIP_SECRET_VALUES=true drive plan; [ $? = 0 ] || return 1
+  has "$FAKE_LOG" '--skip-secret-values'
+}
+
+t_skip_secret_values_ignored_on_apply() {
+  setup_env; SPICA_ACTION_SKIP_SECRET_VALUES=true drive apply; [ $? = 0 ] || return 1
+  lacks "$FAKE_LOG" '--skip-secret-values'
+}
+
 t_fence_longer_than_content() {
   setup_env; drive plan
   has "$GITHUB_STEP_SUMMARY" '````diff'

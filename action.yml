@@ -14,6 +14,9 @@ inputs:
   path:
     description: "Folder that holds the Spica resources. Default: the working directory."
     default: ""
+  skip-secret-values:
+    description: "plan only: neither require nor compare secret values. Needs a cli-version that has --skip-secret-values."
+    default: "false"
   comment:
     description: "Create or update one pull request comment. Ignored outside pull_request events."
     default: "true"
@@ -67,6 +70,7 @@ runs:
         SPICA_ACTION_COMMAND: ${{ inputs.command }}
         SPICA_ACTION_CLI_VERSION: ${{ inputs.cli-version }}
         SPICA_ACTION_PATH: ${{ inputs.path }}
+        SPICA_ACTION_SKIP_SECRET_VALUES: ${{ inputs.skip-secret-values }}
         SPICA_ACTION_REPORT_ID: ${{ steps.prepare.outputs.report-id }}
         SPICA_ACTION_WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
       run: ${{ github.action_path }}/scripts/run.sh

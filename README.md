@@ -85,6 +85,7 @@ updates:
 | `command`     | required           | `plan` or `apply`.                                                                                  |
 | `cli-version` | `0.23.2`           | Version of `@spica/cli` to install. The default is the version this action is tested with. Needs 0.23.2 or later. |
 | `path`        | working directory  | Folder that holds the Spica resources, for example in a monorepo. |
+| `skip-secret-values` | `false` | `plan` only: secret values are neither required nor compared, so a changed value doesn't show. `apply` ignores it. Needs a `cli-version` that has `--skip-secret-values`; the default one doesn't. |
 | `comment`     | `true`             | Create or update one comment on the pull request. Ignored outside `pull_request` events.            |
 | `status-name` | `spica/<command>[/<path>]` | Commit status context. Set it to an empty string to disable statuses.                               |
 | `github-token`| `github.token`     | Token for comments and statuses.                                                                    |
