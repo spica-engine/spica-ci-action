@@ -13,6 +13,21 @@ t_plan_with_changes() {
   has "$FAKE_OUT/statuses.log" 'state=pending' && has "$FAKE_OUT/statuses.log" 'state=success' && has "$FAKE_OUT/statuses.log" 'description=+1 ~1 -0' && has "$FAKE_OUT/statuses.log" '/statuses/headsha' || return 1
 }
 
+t_skip_secret_values_off_by_default() {
+  setup_env; drive plan
+  lacks "$FAKE_LOG" '--skip-secret-values'
+}
+
+t_skip_secret_values_on_plan() {
+  setup_env; SPICA_ACTION_SKIP_SECRET_VALUES=true drive plan; [ $? = 0 ] || return 1
+  has "$FAKE_LOG" '--skip-secret-values'
+}
+
+t_skip_secret_values_ignored_on_apply() {
+  setup_env; SPICA_ACTION_SKIP_SECRET_VALUES=true drive apply; [ $? = 0 ] || return 1
+  lacks "$FAKE_LOG" '--skip-secret-values'
+}
+
 t_fence_longer_than_content() {
   setup_env; drive plan
   has "$GITHUB_STEP_SUMMARY" '````diff'

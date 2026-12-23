@@ -11,6 +11,9 @@ inputs:
   cli-version:
     description: "Version of @spica/cli to install. Needs a release that has --format markdown and reads SPICA_APIKEY."
     default: "0.23.2"
+  skip-secret-values:
+    description: "plan only: neither require nor compare secret values. Needs a cli-version that has --skip-secret-values."
+    default: "false"
   comment:
     description: "Create or update one pull request comment. Ignored outside pull_request events."
     default: "true"
@@ -62,6 +65,7 @@ runs:
       env:
         SPICA_ACTION_COMMAND: ${{ inputs.command }}
         SPICA_ACTION_CLI_VERSION: ${{ inputs.cli-version }}
+        SPICA_ACTION_SKIP_SECRET_VALUES: ${{ inputs.skip-secret-values }}
         SPICA_ACTION_REPORT_ID: ${{ steps.prepare.outputs.report-id }}
         SPICA_ACTION_WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
       run: ${{ github.action_path }}/scripts/run.sh
