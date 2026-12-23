@@ -14,7 +14,7 @@ setup_env() {
   export PATH="$root/tests/cli:$root/tests/gh:$PATH"
   export SPICA_URL=https://spica.test/api SPICA_APIKEY=secretkey123 SPICA_ACTION_CLI_VERSION=0.23.2
   export SPICA_ACTION_STATUS_NAME=auto GH_TOKEN=ghtoken
-  unset FAKE_SLEEP FAKE_PLAN FAKE_APPLY FAKE_LINES FAKE_EXISTING FAKE_STATUS_FAIL
+  unset SPICA_ACTION_PATH FAKE_SLEEP FAKE_PLAN FAKE_APPLY FAKE_LINES FAKE_EXISTING FAKE_STATUS_FAIL
   cd "$t/project"
 }
 

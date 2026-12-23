@@ -10,9 +10,15 @@ case "$SPICA_ACTION_COMMAND" in
     ;;
 esac
 
+default_name="spica/$SPICA_ACTION_COMMAND"
+path="${SPICA_ACTION_PATH-}"
+path="${path#./}"
+path="${path%/}"
+[ -n "$path" ] && [ "$path" != . ] && default_name="$default_name/$path"
+
 status_name="$SPICA_ACTION_STATUS_NAME"
-[ "$status_name" = auto ] && status_name="spica/$SPICA_ACTION_COMMAND"
-report_id="${status_name:-spica/$SPICA_ACTION_COMMAND}"
+[ "$status_name" = auto ] && status_name="$default_name"
+report_id="${status_name:-$default_name}"
 
 {
   echo "status-name=$status_name"
@@ -30,6 +36,12 @@ if [ -z "${SPICA_URL-}" ] || [ -z "${SPICA_APIKEY-}" ]; then
     exit 0
   fi
   echo "::error::SPICA_URL and SPICA_APIKEY are required. Set them with env: on the step or the job."
+  exit 1
+fi
+
+# The CLI reads a missing folder as an empty project, so apply would delete every resource.
+if [ -n "${SPICA_ACTION_PATH-}" ] && [ ! -d "$SPICA_ACTION_PATH" ]; then
+  echo "::error::path '$SPICA_ACTION_PATH' is not a directory."
   exit 1
 fi
 

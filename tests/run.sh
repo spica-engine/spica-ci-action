@@ -13,6 +13,26 @@ t_plan_with_changes() {
   has "$FAKE_OUT/statuses.log" 'state=pending' && has "$FAKE_OUT/statuses.log" 'state=success' && has "$FAKE_OUT/statuses.log" 'description=+1 ~1 -0' && has "$FAKE_OUT/statuses.log" '/statuses/headsha' || return 1
 }
 
+t_path_defaults_to_working_directory() {
+  setup_env; drive plan
+  grep -qE 'args=plan .* \.$' "$FAKE_LOG"
+}
+
+t_path_is_passed_and_names_the_report() {
+  local command
+  for command in plan apply; do
+    setup_env; mkdir -p apps/api/spica
+    SPICA_ACTION_PATH=./apps/api/spica/ drive "$command" || return 1
+    grep -qE "args=$command .* \./apps/api/spica/\$" "$FAKE_LOG" || return 1
+    has "$FAKE_OUT/statuses.log" "context=spica/$command/apps/api/spica" || return 1
+    has "$FAKE_OUT/comment-created.md" "<!-- spica-ci-action:spica/$command/apps/api/spica -->" || return 1
+  done
+}
+
+t_missing_path_fails_before_the_cli_runs() {
+  setup_env; SPICA_ACTION_PATH=nope drive apply >/dev/null; [ $? = 90 ] && [ ! -s "$FAKE_LOG" ]
+}
+
 t_fence_longer_than_content() {
   setup_env; drive plan
   has "$GITHUB_STEP_SUMMARY" '````diff'
