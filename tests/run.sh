@@ -15,7 +15,7 @@ t_plan_with_changes() {
 
 t_path_defaults_to_working_directory() {
   setup_env; drive plan
-  grep -qE 'args=plan .* \.$' "$FAKE_LOG"
+  grep -qF 'args=plan . --' "$FAKE_LOG"
 }
 
 t_path_is_passed_and_names_the_report() {
@@ -23,7 +23,7 @@ t_path_is_passed_and_names_the_report() {
   for command in plan apply; do
     setup_env; mkdir -p apps/api/spica
     SPICA_ACTION_PATH=./apps/api/spica/ drive "$command" || return 1
-    grep -qE "args=$command .* \./apps/api/spica/\$" "$FAKE_LOG" || return 1
+    has "$FAKE_LOG" "args=$command ./apps/api/spica/ --" || return 1
     has "$FAKE_OUT/statuses.log" "context=spica/$command/apps/api/spica" || return 1
     has "$FAKE_OUT/comment-created.md" "<!-- spica-ci-action:spica/$command/apps/api/spica -->" || return 1
   done
