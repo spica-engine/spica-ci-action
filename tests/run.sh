@@ -48,6 +48,32 @@ t_skip_secret_values_ignored_on_apply() {
   lacks "$FAKE_LOG" '--skip-secret-values'
 }
 
+t_concurrency_left_to_the_cli_by_default() {
+  local command
+  for command in plan apply; do
+    setup_env; drive "$command"
+    lacks "$FAKE_LOG" '--concurrency' || return 1
+  done
+}
+
+t_concurrency_is_passed() {
+  local command
+  for command in plan apply; do
+    setup_env; SPICA_ACTION_CONCURRENCY=1 drive "$command" || return 1
+    has "$FAKE_LOG" '--concurrency 1' || return 1
+  done
+}
+
+t_abort_on_error_by_default() {
+  setup_env; drive apply; [ $? = 0 ] || return 1
+  has "$FAKE_LOG" '--abort-on-error'
+}
+
+t_abort_on_error_can_be_turned_off() {
+  setup_env; SPICA_ACTION_ABORT_ON_ERROR=false FAKE_APPLY=fail drive apply; [ $? = 1 ] || return 1
+  lacks "$FAKE_LOG" '--abort-on-error'
+}
+
 t_fence_longer_than_content() {
   setup_env; drive plan
   has "$GITHUB_STEP_SUMMARY" '````diff'
