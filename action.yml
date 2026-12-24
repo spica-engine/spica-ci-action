@@ -17,6 +17,12 @@ inputs:
   skip-secret-values:
     description: "plan only: neither require nor compare secret values. Needs @spica/cli 0.25.1 or later."
     default: "false"
+  concurrency:
+    description: "Maximum parallel API requests. Default: the CLI's own."
+    default: ""
+  abort-on-error:
+    description: "apply only: stop at the first failure. With false the CLI applies the rest and retries what failed."
+    default: "true"
   comment:
     description: "Create or update one pull request comment. Ignored outside pull_request events."
     default: "true"
@@ -71,6 +77,8 @@ runs:
         SPICA_ACTION_CLI_VERSION: ${{ inputs.cli-version }}
         SPICA_ACTION_PATH: ${{ inputs.path }}
         SPICA_ACTION_SKIP_SECRET_VALUES: ${{ inputs.skip-secret-values }}
+        SPICA_ACTION_CONCURRENCY: ${{ inputs.concurrency }}
+        SPICA_ACTION_ABORT_ON_ERROR: ${{ inputs.abort-on-error }}
         SPICA_ACTION_REPORT_ID: ${{ steps.prepare.outputs.report-id }}
         SPICA_ACTION_WORK_DIR: ${{ steps.prepare.outputs.work-dir }}
       run: ${{ github.action_path }}/scripts/run.sh

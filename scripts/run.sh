@@ -82,6 +82,7 @@ setup() {
 run_plan() {
   local exit_code=0 flags=(--detailed --detailed-exitcode --format markdown --no-color)
   [ "${SPICA_ACTION_SKIP_SECRET_VALUES-}" = true ] && flags+=(--skip-secret-values)
+  [ -n "${SPICA_ACTION_CONCURRENCY-}" ] && flags+=(--concurrency "$SPICA_ACTION_CONCURRENCY")
   spica plan "${SPICA_ACTION_PATH:-.}" "${flags[@]}" >"$detail" 2>"$log" || exit_code=$?
   if [ "$exit_code" -ne 0 ] && [ "$exit_code" -ne 2 ]; then
     cat "$detail" >>"$log"
@@ -97,8 +98,10 @@ run_plan() {
 }
 
 run_apply() {
-  local exit_code=0
-  spica apply "${SPICA_ACTION_PATH:-.}" --detailed --auto-approve --abort-on-error --format markdown --no-color >"$detail" 2>"$log" || exit_code=$?
+  local exit_code=0 flags=(--detailed --auto-approve --format markdown --no-color)
+  [ "${SPICA_ACTION_ABORT_ON_ERROR-}" != false ] && flags+=(--abort-on-error)
+  [ -n "${SPICA_ACTION_CONCURRENCY-}" ] && flags+=(--concurrency "$SPICA_ACTION_CONCURRENCY")
+  spica apply "${SPICA_ACTION_PATH:-.}" "${flags[@]}" >"$detail" 2>"$log" || exit_code=$?
   if [ ! -s "$detail" ]; then
     report_failure "$log"
     return $((exit_code == 0 ? 1 : exit_code))
