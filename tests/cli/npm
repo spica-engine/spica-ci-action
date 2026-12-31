@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+{
+  echo "args=$*"
+  env
+} >>"$HOME/npm.log"
 prefix=""
 while [ $# -gt 0 ]; do
   [ "$1" = "--prefix" ] && prefix="$2"

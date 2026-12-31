@@ -1,0 +1,7 @@
+{
+  "name": "spica-ci-action-cli",
+  "private": true,
+  "dependencies": {
+    "@spica/cli": "0.25.1"
+  }
+}

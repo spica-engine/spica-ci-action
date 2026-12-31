@@ -74,6 +74,34 @@ t_abort_on_error_can_be_turned_off() {
   lacks "$FAKE_LOG" '--abort-on-error'
 }
 
+t_locked_version_is_installed_from_the_lockfile() {
+  setup_env; drive plan >"$FAKE_OUT/stdout"; [ $? = 0 ] || return 1
+  has "$HOME/npm.log" 'args=ci ' && has "$HOME/npm.log" '--ignore-scripts' && lacks "$FAKE_OUT/stdout" 'no lockfile'
+}
+
+t_other_version_is_installed_without_scripts() {
+  setup_env; SPICA_ACTION_CLI_VERSION=9.9.9 drive plan >"$FAKE_OUT/stdout"; [ $? = 0 ] || return 1
+  has "$HOME/npm.log" 'args=install ' && has "$HOME/npm.log" '--ignore-scripts' && has "$HOME/npm.log" '@spica/cli@9.9.9' && has "$FAKE_OUT/stdout" 'no lockfile'
+}
+
+t_install_does_not_get_the_job_environment() {
+  setup_env; GITHUB_TOKEN=ghtoken SPICA_VALUE_X=hello OTHER_SECRET=other drive plan; [ $? = 0 ] || return 1
+  has "$HOME/npm.log" 'PATH=' && lacks "$HOME/npm.log" 'secretkey123' && lacks "$HOME/npm.log" 'hello' && lacks "$HOME/npm.log" 'ghtoken' && lacks "$HOME/npm.log" 'OTHER_SECRET'
+}
+
+t_npm_settings_reach_the_install() {
+  setup_env; npm_config_registry=https://registry.test/ HTTPS_PROXY=http://proxy.test drive plan; [ $? = 0 ] || return 1
+  has "$HOME/npm.log" 'npm_config_registry=https://registry.test/' && has "$HOME/npm.log" 'HTTPS_PROXY=http://proxy.test'
+}
+
+t_default_cli_version_is_the_locked_one() {
+  local default
+  default=$(sed -n '/^  cli-version:/,/default:/s/.*default: "\(.*\)"/\1/p' "$root/action.yml")
+  [ -n "$default" ] || return 1
+  [ "$default" = "$(node -p 'require(process.argv[1]).dependencies["@spica/cli"]' "$root/cli/package.json")" ] &&
+    [ "$default" = "$(node -p 'require(process.argv[1]).packages["node_modules/@spica/cli"].version' "$root/cli/package-lock.json")" ]
+}
+
 t_fence_longer_than_content() {
   setup_env; drive plan
   has "$GITHUB_STEP_SUMMARY" '````diff'

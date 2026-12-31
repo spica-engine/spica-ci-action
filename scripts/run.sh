@@ -7,6 +7,7 @@ home="$work/home"
 prefix="$work/cli"
 bin="$prefix/node_modules/.bin/spica"
 log="$work/output.log"
+locked="$(cd "$(dirname "$0")/../cli" && pwd)"
 detail="$work/detail.md"
 mkdir -p "$home" "$prefix"
 chmod 700 "$home"
@@ -71,9 +72,32 @@ totals_from() {
   [ -n "$counts" ]
 }
 
+# npm gets only what it needs to reach a registry, not the job's environment with its secrets.
+clean_npm() {
+  local name keep=("PATH=$PATH" "HOME=${HOME-}")
+  for name in TMPDIR HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy \
+    NODE_EXTRA_CA_CERTS SSL_CERT_FILE NODE_AUTH_TOKEN $(compgen -e | grep -i '^npm_config_'); do
+    [ -n "${!name-}" ] && keep+=("$name=${!name}")
+  done
+  env -i "${keep[@]}" npm "$@"
+}
+
+locked_version() {
+  node -p 'require(process.argv[1]).dependencies["@spica/cli"]' "$locked/package.json"
+}
+
+# No package may run code while being installed.
+install_cli() {
+  local options=(--prefix "$prefix" --ignore-scripts --no-audit --no-fund --loglevel=error)
+  if [ "$SPICA_ACTION_CLI_VERSION" = "$(locked_version)" ]; then
+    cp "$locked/package.json" "$locked/package-lock.json" "$prefix/" && clean_npm ci "${options[@]}"
+  else
+    clean_npm install "${options[@]}" "@spica/cli@${SPICA_ACTION_CLI_VERSION}"
+  fi
+}
+
 setup() {
-  npm install --prefix "$prefix" --no-audit --no-fund --loglevel=error \
-    "@spica/cli@${SPICA_ACTION_CLI_VERSION}" &&
+  install_cli &&
     connect &&
     spica context switch ci
 }
@@ -110,6 +134,10 @@ run_apply() {
   publish
   return "$exit_code"
 }
+
+if [ "$SPICA_ACTION_CLI_VERSION" != "$(locked_version)" ]; then
+  echo "::notice::@spica/cli ${SPICA_ACTION_CLI_VERSION} has no lockfile in this action, so its dependencies resolve at install time."
+fi
 
 if ! setup >"$log" 2>&1; then
   report_failure "$log"

@@ -83,7 +83,7 @@ updates:
 | Input         | Default            | Description                                                                                         |
 | ------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
 | `command`     | required           | `plan` or `apply`.                                                                                  |
-| `cli-version` | `0.25.1`           | Version of `@spica/cli` to install. The default is the version this action is tested with. Needs 0.23.2 or later. |
+| `cli-version` | `0.25.1`           | Version of `@spica/cli` to install. The default is the version this action is tested with, installed from the lockfile in `cli/`. Any other version resolves its dependencies at install time. Needs 0.23.2 or later. |
 | `path`        | working directory  | Folder that holds the Spica resources, for example in a monorepo. |
 | `skip-secret-values` | `false` | `plan` only: secret values are neither required nor compared, so a changed value doesn't show. `apply` ignores it. Needs `cli-version` 0.25.1 or later. |
 | `concurrency` | the CLI's        | Maximum parallel API requests.                                                                      |
@@ -115,7 +115,7 @@ For `apply`, the outputs describe the plan that was applied.
 
 ## What it does
 
-- Installs the pinned CLI into a temporary directory, never globally.
+- Installs the pinned CLI into a temporary directory, never globally. No package may run its install scripts, and npm does not see the job's environment: it gets `PATH`, `HOME`, `TMPDIR`, proxy and certificate settings, `npm_config_*` and `NODE_AUTH_TOKEN`.
 - Creates the context (`spica context set` and `switch`) in a temporary `HOME` that only the spica commands see. Jobs on the same machine cannot see each other's context. The directory is removed when the job ends, also after a failure or a cancellation. The API key reaches `spica context set` through the `SPICA_APIKEY` environment variable, so it never appears in a process list. No later CLI command gets it, and none gets the GitHub token.
 - Passes your `SPICA_VALUE_*` variables through, so set them with `env:` on the step or the job:
 
@@ -151,3 +151,12 @@ When `SPICA_URL` or `SPICA_APIKEY` is empty on such a pull request, the action s
 - A `.spicarc*` file in the working directory makes the action fail, because `spica context switch` would rewrite it.
 - The API key is passed to `spica context set` on its command line, so another user on the same host can see it in the process list for a moment. Use dedicated runners if that matters.
 - Windows runners are not supported.
+
+## Changing the default CLI version
+
+Update `cli-version` in `action.yml`, then the lockfile. The tests fail when they differ.
+
+```sh
+cd cli
+npm install --package-lock-only --ignore-scripts --save-exact @spica/cli@<version>
+```
